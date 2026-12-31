@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barbearia do Enzo — Agendamento</title>
+  <style>
+    :root {
+      --bg: #08090c;
+      --surface: #11131a;
+      --surface-2: #171a24;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f4f5f7;
+      --muted: #9aa1b2;
+      --accent: #d99b26;
+      --accent-soft: rgba(217, 155, 38, 0.16);
+      --accent-text: #120e05;
+      --glow: rgba(217, 155, 38, 0.22);
+      --danger: #e05252;
+      --ok: #2fb377;
+      --radius: 16px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body[data-barber="whendel"] {
+      --accent: #5b8fd9;
+      --accent-soft: rgba(91, 143, 217, 0.17);
+      --accent-text: #07101d;
+      --glow: rgba(91, 143, 217, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -10%, var(--glow), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.4s var(--ease);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      flex: 1;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s var(--ease);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .photo-fix-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+
+    .photo-fix-btn:hover { border-color: var(--accent); }
+
+    /* Stage interativo Enzo & Whendel — fotos separadas sem duplicação */
+    .stage {
+      position: relative;
+      height: 360px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 45%, var(--glow), transparent 70%),
+        var(--bg);
+      margin-bottom: 12px;
+    }
+
+    .duo-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 8px;
+    }
+
+    .barber-half {
+      position: relative;
+      width: 54%;
+      height: 98%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      transform-origin: bottom center;
+      transition: transform 0.42s var(--ease), filter 0.42s var(--ease), opacity 0.42s var(--ease);
+    }
+
+    .barber-half img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: bottom center;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .barber-half.enzo {
+      margin-right: -8%;
+    }
+
+    .barber-half.whendel {
+      margin-left: -8%;
+    }
+
+    .barber-half.active {
+      z-index: 3;
+      transform: translateY(-2px) scale(1.06);
+      filter: brightness(1.05) contrast(1.04);
+      opacity: 1;
+    }
+
+    .barber-half.inactive {
+      z-index: 1;
+      transform: translateY(8px) scale(0.92);
+      filter: brightness(0.35) saturate(0.4);
+      opacity: 0.65;
+    }
+
+    .floating-tag {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      background: rgba(12, 14, 20, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.3s var(--ease);
+    }
+
+    .barber-half.active .floating-tag {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      box-shadow: 0 8px 24px var(--glow);
+    }
+
+    .barber-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .barber-btn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s var(--ease);
+    }
+
+    .barber-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .days-row, .slots-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .chip.selected {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .chip:disabled {
+      opacity: 0.35;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 11px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .btn-primary, .btn-ghost, .btn-danger {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s var(--ease);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      margin-top: 4px;
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+      width: auto;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .btn-danger {
+      background: rgba(224, 82, 82, 0.14);
+      border-color: rgba(224, 82, 82, 0.45);
+      color: #ff9c9c;
+      width: auto;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .kpi strong { font-size: 1.15rem; }
+
+    .booking-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .badge-status {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(47, 179, 119, 0.16);
+      color: #7ee2b4;
+      margin-left: 6px;
+    }
+
+    footer {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: rgba(154, 161, 178, 0.45);
+      font-size: 0.78rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .admin-link {
+      background: transparent;
+      border: 0;
+      color: rgba(154, 161, 178, 0.42);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .admin-link:hover { color: var(--text); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s var(--ease);
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-barber="enzo">
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1 id="brandTitle" title="Barbearia do Enzo">Barbearia do Enzo</h1>
+      </div>
+      <span class="pill" id="headerBadge">Corte R$ 25,00 · Enzo</span>
+    </header>
+
+    <nav class="tabs" aria-label="Navegação">
+      <button class="tab-btn active" data-tab="cliente">Sou cliente</button>
+      <button class="tab-btn" data-tab="minhas">Minhas reservas</button>
+    </nav>
+
+    <!-- ABA CLIENTE -->
+    <section id="tab-cliente" class="grid-main">
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>Escolha o barbeiro</span>
+            <button class="photo-fix-btn" type="button" onclick="document.getElementById('photoInput').click()">Trocar foto</button>
+            <input id="photoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          </div>
+          <div class="stage" id="barberStage">
+            <div class="duo-wrap">
+              <div class="barber-half enzo active" id="half-enzo" onclick="selectBarber('enzo')">
+                <img id="img-enzo" src="Henzo.webp" alt="Enzo" />
+                <div class="floating-tag">Enzo</div>
+              </div>
+              <div class="barber-half whendel inactive" id="half-whendel" onclick="selectBarber('whendel')">
+                <img id="img-whendel" src="Wendel.webp" alt="Whendel" />
+                <div class="floating-tag">Whendel</div>
+              </div>
+            </div>
+          </div>
+          <div class="barber-switch">
+            <button class="barber-btn active" id="btn-enzo" onclick="selectBarber('enzo')">Enzo · R$ 25</button>
+            <button class="barber-btn" id="btn-whendel" onclick="selectBarber('whendel')">Whendel · R$ 25</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Escolha o dia</div>
+          <div class="days-row" id="daysRow"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Horários disponíveis</div>
+          <div class="slots-grid" id="slotsGrid"></div>
+        </div>
+      </div>
+
+      <aside class="card">
+        <div class="card-title">Finalizar agendamento</div>
+        <div class="field">
+          <label for="clientName">Seu nome</label>
+          <input id="clientName" type="text" placeholder="Ex.: Arthur" />
+        </div>
+        <div class="field">
+          <label for="clientPhone">Telefone (DDD + número)</label>
+          <input id="clientPhone" type="tel" placeholder="(86) 99999-9999" oninput="maskPhone(this)" />
+        </div>
+        <button class="btn-primary" onclick="confirmBooking()">Agendar</button>
+      </aside>
+    </section>
+
+    <!-- ABA MINHAS RESERVAS -->
+    <section id="tab-minhas" class="card hidden">
+      <div class="card-title">Consultar ou cancelar sua reserva</div>
+      <div class="field">
+        <label for="lookupPhone">Digite seu telefone para localizar</label>
+        <input id="lookupPhone" type="tel" placeholder="(86) 99999-9999" oninput="maskPhone(this); renderMyBookings();" />
+      </div>
+      <div id="myBookingsList"></div>
+    </section>
+
+    <!-- ÁREA ADMIN -->
+    <section id="tab-barbearia" class="card hidden">
+      <div id="adminLogin">
+        <div class="card-title">Acesso da equipe</div>
+        <div class="field">
+          <label for="adminPin">PIN de acesso (MVP: 1234)</label>
+          <input id="adminPin" type="password" placeholder="1234" />
+        </div>
+        <button class="btn-primary" onclick="unlockAdmin()">Entrar no painel</button>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <div class="barber-switch" style="margin-bottom:14px;">
+          <button class="barber-btn active" id="admin-tab-enzo" onclick="selectAdminBarber('enzo')">Painel do Enzo</button>
+          <button class="barber-btn" id="admin-tab-whendel" onclick="selectAdminBarber('whendel')">Painel do Whendel</button>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><span>Total de pessoas no dia</span><strong id="kpiPessoasDia">0</strong></div>
+          <div class="kpi"><span id="kpiBarberLabel">Clientes do Enzo</span><strong id="kpiBarberCount">0</strong></div>
+          <div class="kpi"><span>Faturamento previsto</span><strong id="kpiTotal">R$ 0,00</strong></div>
+        </div>
+
+        <div class="days-row" id="adminDaysRow" style="margin-bottom:12px;"></div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <button class="btn-ghost" onclick="copyAdminList()">Copiar lista do dia</button>
+          <button class="btn-ghost" onclick="backToClient()">Voltar ao site</button>
+          <button class="btn-ghost" onclick="lockAdmin()">Sair</button>
+        </div>
+
+        <div class="card-title" id="adminBlockTitle">Bloquear / liberar horário — Enzo</div>
+        <div class="slots-grid" id="adminBlockSlots" style="margin-bottom:16px;"></div>
+
+        <div class="card-title" id="adminListTitle">Agendamentos — Enzo</div>
+        <div id="adminBookingsList"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Barbearia do Enzo</span>
+    <button class="admin-link" onclick="openAdminTab()">🔒 Área da equipe</button>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRECO = 25;
+    const SLOTS = ['09:00','10:00','11:00','14:00','15:00','16:00','17:00','18:00'];
+    const DAYS = [
+      { id: '2026-12-31', label: 'qui., 31/12' },
+      { id: '2027-01-01', label: 'sex., 01/01' },
+      { id: '2027-01-02', label: 'sáb., 02/01' }
+    ];
+
+    const STORAGE_KEY = 'barbearia_enzo_mvp_v2';
+    const PHOTO_ENZO_KEY = 'barbearia_enzo_photo_enzo_v1';
+    const PHOTO_WHENDEL_KEY = 'barbearia_enzo_photo_whendel_v1';
+    const state = loadState();
+    let adminBarber = 'enzo';
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (raw) return raw;
+      } catch {}
+      return {
+        barber: 'enzo',
+        day: DAYS[0].id,
+        slot: '09:00',
+        bookings: [],
+        blocked: {}
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function initPhotos() {
+      try {
+        const savedEnzo = localStorage.getItem(PHOTO_ENZO_KEY);
+        const savedWhendel = localStorage.getItem(PHOTO_WHENDEL_KEY);
+        if (savedEnzo) document.getElementById('img-enzo').src = savedEnzo;
+        if (savedWhendel) document.getElementById('img-whendel').src = savedWhendel;
+      } catch {}
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const targetId = state.barber === 'whendel' ? 'img-whendel' : 'img-enzo';
+        const storageKey = state.barber === 'whendel' ? PHOTO_WHENDEL_KEY : PHOTO_ENZO_KEY;
+        document.getElementById(targetId).src = reader.result;
+        try {
+          localStorage.setItem(storageKey, reader.result);
+        } catch {}
+        toast(`Foto de ${state.barber === 'whendel' ? 'Whendel' : 'Enzo'} atualizada!`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function maskPhone(input) {
+      const d = input.value.replace(/\D/g, '').slice(0, 11);
+      if (d.length <= 2) input.value = d;
+      else if (d.length <= 7) input.value = `(${d.slice(0,2)}) ${d.slice(2)}`;
+      else input.value = `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+    }
+
+    function selectBarber(barber) {
+      state.barber = barber;
+      document.body.dataset.barber = barber;
+
+      const isEnzo = barber === 'enzo';
+      document.getElementById('half-enzo').className = `barber-half enzo ${isEnzo ? 'active' : 'inactive'}`;
+      document.getElementById('half-whendel').className = `barber-half whendel ${!isEnzo ? 'active' : 'inactive'}`;
+      document.getElementById('btn-enzo').classList.toggle('active', isEnzo);
+      document.getElementById('btn-whendel').classList.toggle('active', !isEnzo);
+
+      ensureValidSlot();
+      syncAll();
+      saveState();
+    }
+
+    function ensureValidSlot() {
+      const taken = new Set(
+        state.bookings
+          .filter(b => b.barber === state.barber && b.day === state.day && b.status === 'confirmado')
+          .map(b => b.slot)
+      );
+      const isBlocked = (s) => Boolean(state.blocked[`${state.barber}|${state.day}|${s}`]);
+      if (!state.slot || taken.has(state.slot) || isBlocked(state.slot)) {
+        state.slot = SLOTS.find(s => !taken.has(s) && !isBlocked(s)) || '';
+      }
+    }
+
+    function renderDays() {
+      const html = DAYS.map(d => `
+        <button class="chip ${state.day === d.id ? 'selected' : ''}" onclick="selectDay('${d.id}')">${d.label}</button>
+      `).join('');
+      document.getElementById('daysRow').innerHTML = html;
+      const adminRow = document.getElementById('adminDaysRow');
+      if (adminRow) adminRow.innerHTML = html;
+    }
+
+    function selectDay(dayId) {
+      state.day = dayId;
+      ensureValidSlot();
+      syncAll();
+      saveState();
+    }
+
+    function renderSlots() {
+      const grid = document.getElementById('slotsGrid');
+      const taken = new Set(
+        state.bookings
+          .filter(b => b.barber === state.barber && b.day === state.day && b.status === 'confirmado')
+          .map(b => b.slot)
+      );
+      grid.innerHTML = SLOTS.map(slot => {
+        const blocked = Boolean(state.blocked[`${state.barber}|${state.day}|${slot}`]);
+        const disabled = blocked || taken.has(slot);
+        const selected = !disabled && state.slot === slot;
+        return `<button class="chip ${selected ? 'selected' : ''}" ${disabled ? 'disabled' : ''} onclick="selectSlot('${slot}')">${slot}</button>`;
+      }).join('');
+    }
+
+    function selectSlot(slot) {
+      state.slot = slot;
+      syncAll();
+      saveState();
+    }
+
+    function syncHeader() {
+      const nomeBarber = state.barber === 'enzo' ? 'Enzo' : 'Whendel';
+      document.getElementById('headerBadge').textContent = `Corte R$ 25,00 · ${nomeBarber}`;
+    }
+
+    function confirmBooking() {
+      const name = document.getElementById('clientName').value.trim();
+      const phone = document.getElementById('clientPhone').value.trim();
+      if (!name || phone.replace(/\D/g,'').length < 10) {
+        return toast('Preencha seu nome e telefone com DDD.');
+      }
+      if (!state.slot) return toast('Escolha um horário disponível.');
+
+      const booking = {
+        id: Date.now().toString(36),
+        name,
+        phone,
+        barber: state.barber,
+        day: state.day,
+        slot: state.slot,
+        price: PRECO,
+        status: 'confirmado'
+      };
+      state.bookings.push(booking);
+      ensureValidSlot();
+      saveState();
+      syncAll();
+
+      document.getElementById('clientName').value = '';
+      toast(`Agendado com ${booking.barber === 'enzo' ? 'Enzo' : 'Whendel'} às ${booking.slot}!`);
+    }
+
+    function cancelBooking(id) {
+      const b = state.bookings.find(x => x.id === id);
+      if (!b) return;
+      b.status = 'cancelado';
+      ensureValidSlot();
+      saveState();
+      syncAll();
+      toast('Reserva cancelada e horário liberado.');
+    }
+
+    function renderMyBookings() {
+      const q = document.getElementById('lookupPhone').value.replace(/\D/g, '');
+      const list = document.getElementById('myBookingsList');
+      const items = state.bookings.filter(b => {
+        if (b.status !== 'confirmado') return false;
+        if (!q) return true;
+        return b.phone.replace(/\D/g, '').includes(q);
+      });
+      if (!items.length) {
+        list.innerHTML = '<p style="color:var(--muted)">Nenhuma reserva ativa encontrada.</p>';
+        return;
+      }
+      list.innerHTML = items.map(b => {
+        const dayLabel = DAYS.find(d => d.id === b.day)?.label || b.day;
+        const barberLabel = b.barber === 'enzo' ? 'Enzo' : 'Whendel';
+        return `
+          <div class="booking-item">
+            <div>
+              <strong>${barberLabel}</strong> · ${dayLabel} às <strong>${b.slot}</strong>
+              <span class="badge-status">Confirmado</span>
+              <div style="color:var(--muted);font-size:0.85rem;">${b.name} · ${b.phone}</div>
+            </div>
+            <button class="btn-danger" onclick="cancelBooking('${b.id}')">Cancelar reserva</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('tab-cliente').classList.toggle('hidden', tab !== 'cliente');
+      document.getElementById('tab-minhas').classList.toggle('hidden', tab !== 'minhas');
+      document.getElementById('tab-barbearia').classList.toggle('hidden', tab !== 'barbearia');
+      if (tab === 'minhas') renderMyBookings();
+      if (tab === 'barbearia' && !document.getElementById('adminPanel').classList.contains('hidden')) renderAdmin();
+    }
+
+    function openAdminTab() { switchTab('barbearia'); }
+    function backToClient() { switchTab('cliente'); }
+
+    function unlockAdmin() {
+      if (document.getElementById('adminPin').value !== '1234') return toast('PIN inválido (use 1234).');
+      document.getElementById('adminLogin').classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+      renderAdmin();
+    }
+
+    function lockAdmin() {
+      document.getElementById('adminPin').value = '';
+      document.getElementById('adminPanel').classList.add('hidden');
+      document.getElementById('adminLogin').classList.remove('hidden');
+    }
+
+    function selectAdminBarber(barber) {
+      adminBarber = barber;
+      document.getElementById('admin-tab-enzo').classList.toggle('active', barber === 'enzo');
+      document.getElementById('admin-tab-whendel').classList.toggle('active', barber === 'whendel');
+      renderAdmin();
+    }
+
+    function toggleBlockSlot(slot) {
+      const key = `${adminBarber}|${state.day}|${slot}`;
+      state.blocked[key] = !state.blocked[key];
+      ensureValidSlot();
+      saveState();
+      syncAll();
+    }
+
+    function renderAdmin() {
+      const barberLabel = adminBarber === 'enzo' ? 'Enzo' : 'Whendel';
+      const activeDay = state.bookings.filter(b => b.status === 'confirmado' && b.day === state.day);
+      const barberDay = activeDay.filter(b => b.barber === adminBarber);
+
+      document.getElementById('kpiPessoasDia').textContent = activeDay.length;
+      document.getElementById('kpiBarberLabel').textContent = `Clientes do ${barberLabel}`;
+      document.getElementById('kpiBarberCount').textContent = barberDay.length;
+      document.getElementById('kpiTotal').textContent = `R$ ${(barberDay.length * PRECO).toFixed(2).replace('.', ',')}`;
+      document.getElementById('adminBlockTitle').textContent = `Bloquear / liberar horário — ${barberLabel}`;
+      document.getElementById('adminListTitle').textContent = `Agendamentos — ${barberLabel}`;
+
+      document.getElementById('adminBlockSlots').innerHTML = SLOTS.map(slot => {
+        const blocked = Boolean(state.blocked[`${adminBarber}|${state.day}|${slot}`]);
+        return `<button class="chip ${blocked ? 'selected' : ''}" onclick="toggleBlockSlot('${slot}')">${slot} ${blocked ? '(Bloq.)' : ''}</button>`;
+      }).join('');
+
+      const list = document.getElementById('adminBookingsList');
+      list.innerHTML = barberDay.length ? barberDay.map(b => {
+        const dayLabel = DAYS.find(d => d.id === b.day)?.label || b.day;
+        return `
+          <div class="booking-item">
+            <div>
+              <strong>${b.slot}</strong> · ${dayLabel}
+              <div style="color:var(--muted);font-size:0.85rem;">${b.name} · ${b.phone}</div>
+            </div>
+            <button class="btn-danger" onclick="cancelBooking('${b.id}')">Cancelar</button>
+          </div>
+        `;
+      }).join('') : `<p style="color:var(--muted)">Sem agendamentos para ${barberLabel} neste dia.</p>`;
+    }
+
+    function copyAdminList() {
+      const barberLabel = adminBarber === 'enzo' ? 'Enzo' : 'Whendel';
+      const dayLabel = DAYS.find(d => d.id === state.day)?.label || state.day;
+      const barberDay = state.bookings.filter(b => b.status === 'confirmado' && b.day === state.day && b.barber === adminBarber);
+      const text = barberDay.length
+        ? `Agenda ${barberLabel} (${dayLabel}):\n` + barberDay.map(b => `• ${b.slot} — ${b.name} (${b.phone})`).join('\n')
+        : `Sem agendamentos para ${barberLabel} em ${dayLabel}.`;
+      navigator.clipboard?.writeText(text);
+      toast(`Lista do ${barberLabel} copiada!`);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    let titleClicks = 0;
+    let titleTimer;
+    document.getElementById('brandTitle').addEventListener('click', () => {
+      titleClicks++;
+      clearTimeout(titleTimer);
+      titleTimer = setTimeout(() => { titleClicks = 0; }, 900);
+      if (titleClicks >= 3) {
+        titleClicks = 0;
+        openAdminTab();
+      }
+    });
+
+    function syncAll() {
+      renderDays();
+      renderSlots();
+      syncHeader();
+      renderMyBookings();
+      if (!document.getElementById('adminPanel').classList.contains('hidden')) renderAdmin();
+    }
+
+    if (location.hash === '#admin') openAdminTab();
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#admin') openAdminTab();
+    });
+
+    initPhotos();
+    selectBarber(state.barber);
+  </script>
+</body>
+</html>
